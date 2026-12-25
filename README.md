@@ -1,24 +1,18 @@
-# Minimal sandbox
+# NLT sandbox with browser terminal
 
-Start a project with a Worker, a Durable Object, and a Container that already work together. The Worker sends each request to a Durable Object by name. The Durable Object starts its Container, reads and writes files with `Files`, and runs commands with `exec()`.
+This Worker integrates Cloudflare’s [terminal workspace example](https://github.com/cloudflare/sandbox-sdk/tree/61cac81b53334b314e4a4daf04486b9cee9b65c2/examples/terminal-workspace) with the file and command APIs.
 
-Done when `POST .../exec` returns `hello` in `stdout`.
+**Protect all routes before public deployment.** Anyone with access can run shell commands, attach to named sessions and delete data. Enforce authentication and sandbox ownership. The browser loads xterm.js from jsDelivr.
 
-## Create a project
+With Docker running, run `npm ci` and `npm run dev`. Open [the demo terminal](http://localhost:8787/sandboxes/demo/) using the trailing slash. Set `WORKER_URL=http://localhost:8787` for the examples below.
 
-```sh
-npm create cloudflare@latest -- my-sandbox --template=cloudflare/sandbox-sdk/examples/minimal
-```
+The terminal and API share `/workspace`. Reopen the same URL to reattach to the default tmux session `main`, or append `?session=build` for another shell. Sessions and files last only while the container survives. The inactivity timeout is ten minutes.
 
-Or deploy it directly:
+- `GET /sandboxes/demo/terminal` upgrades to a terminal WebSocket.
+- `GET /sandboxes/demo/sessions` lists sessions and connected client counts.
+- `DELETE /sandboxes/demo/sessions/build` ends the build session.
+- `DELETE /sandboxes/demo/execution` destroys the container like `DELETE /sandboxes/demo`.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/sandbox-sdk/tree/main/examples/minimal)
-
-Wrangler builds the image, so deploying needs a running Docker daemon.
-
-```sh
-npm run deploy
-```
 
 ## Try it
 

@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nlt-sandbox-minimal",
   "main": "src/index.ts",
-  "compatibility_date": "2026-09-02",
+  "compatibility_date": "2026-09-15",
   // Files resolves native Linux errno names through node:os.
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": {
