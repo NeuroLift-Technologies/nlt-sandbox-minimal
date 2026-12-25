@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nlt-sandbox-minimal",
   "main": "src/index.ts",
+  "build": { "command": "node src/assets.mjs" },
+  "assets": { "directory": "./.terminal-assets" },
   "compatibility_date": "2026-09-15",
   // Files resolves native Linux errno names through node:os.
   "compatibility_flags": ["nodejs_compat"],

@@ -1,3 +1,4 @@
+# Modified from Cloudflare sandbox-sdk terminal-workspace (Apache-2.0). See docs/Cloudflare-LICENSE.txt.
 # The donor image ships the shim that @cloudflare/sandbox runs in the container.
 # Keep its tag equal to the installed @cloudflare/sandbox version.
 ARG SANDBOX_TOOLS_IMAGE=docker.io/cloudflare/sandbox:1.0.3

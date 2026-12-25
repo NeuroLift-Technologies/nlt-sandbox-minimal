@@ -1,3 +1,5 @@
+// Modified from Cloudflare sandbox-sdk terminal-workspace (Apache-2.0). See docs/Cloudflare-LICENSE.txt.
+import { timingSafeEqual } from "node:crypto";
 import { Files, SandboxFileError, SandboxProtocolError } from "@cloudflare/sandbox";
 import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
@@ -18,6 +20,7 @@ const TerminalSize = z.object({
 const ExecRequest = z.object({ argv: z.array(z.string()).min(1) });
 
 interface Env {
+  SANDBOX_USERS?: string;
   PREVIEW_ONLY?: string;
   SANDBOX: DurableObjectNamespace<Sandbox>;
 }
@@ -166,6 +169,43 @@ export class Sandbox extends DurableObject<Env> {
   }
 }
 
+// Each principal gets a separate Durable Object namespace prefix, even for identical URL names.
+const Users = z.record(z.string().regex(SANDBOX_NAME_PATTERN), z.object({
+  password: z.string().regex(/^[a-f0-9]{64}$/),
+  sandboxes: z.array(z.string().regex(SANDBOX_NAME_PATTERN)),
+}));
+
+function authenticate(request: Request, env: Env, sandbox: string): Response | string {
+  let users: z.infer<typeof Users>;
+  try {
+    users = Users.parse(JSON.parse(env.SANDBOX_USERS ?? ""));
+  } catch {
+    return new Response("Sandbox access disabled", { status: 503 });
+  }
+  const challenge = new Response("Authentication required", {
+    status: 401, headers: { "WWW-Authenticate": 'Basic realm="Sandbox"' },
+  });
+  const basic = request.headers.get("Authorization")?.match(/^Basic (.+)$/i);
+  if (!basic) return challenge;
+  let credentials: string;
+  try {
+    credentials = atob(basic[1]);
+  } catch {
+    return challenge;
+  }
+  const [name, password, extra] = credentials.split(":");
+  if (extra !== undefined || !Object.hasOwn(users, name) || !/^[a-f0-9]{64}$/.test(password ?? "")) {
+    return challenge;
+  }
+  const encoder = new TextEncoder();
+  const user = users[name];
+  if (!timingSafeEqual(encoder.encode(password), encoder.encode(user.password))) {
+    return challenge;
+  }
+  if (!user.sandboxes.includes(sandbox)) return new Response("Forbidden", { status: 403 });
+  return name + ":" + sandbox;
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     if (env.PREVIEW_ONLY === "true") {
@@ -184,6 +224,13 @@ export default {
       );
     }
 
+    const identity = authenticate(request, env, sandboxName);
+    if (identity instanceof Response) return identity;
+    const origin = request.headers.get("Origin");
+    if ((origin !== null && origin !== url.origin) || request.headers.get("Sec-Fetch-Site") === "cross-site") {
+      return new Response("Forbidden", { status: 403 });
+    }
+
     const resource = match[2]?.slice(1).split("/")[0];
     const session = match[4];
     if (session !== undefined && (resource !== "sessions" || !SESSION_NAME_PATTERN.test(session))) {
@@ -192,20 +239,26 @@ export default {
 
     if (resource === "" && request.method === "GET") {
       return new Response(terminalPage, {
-        headers: { "Content-Type": "text/html; charset=utf-8" },
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+        },
       });
     }
 
-    const sandbox = env.SANDBOX.getByName(sandboxName);
+    const sandbox = env.SANDBOX.getByName(identity);
     const filePath = match[3] === undefined ? undefined : workspacePath(match[3]);
     if (match[3] !== undefined && filePath === undefined) {
       return new Response("Invalid file path", { status: 400 });
     }
     try {
       if (resource === "terminal" && request.method === "GET") {
-        const origin = request.headers.get("Origin");
-        if (origin && origin !== url.origin) return new Response("Forbidden", { status: 403 });
-        return await sandbox.fetch(request);
+        if (origin !== url.origin) return new Response("Forbidden", { status: 403 });
+        const upgrade = new Request(request);
+        upgrade.headers.delete("Authorization");
+        upgrade.headers.delete("Cookie");
+        return await sandbox.fetch(upgrade);
       }
       if (resource === "sessions" && session === undefined && request.method === "GET") {
         return Response.json(await sandbox.listSessions());
@@ -227,7 +280,12 @@ export default {
         return new Response(null, { status: 204 });
       }
       if (filePath !== undefined && request.method === "GET") {
-        return await sandbox.readFile(filePath);
+        const file = await sandbox.readFile(filePath);
+        const response = new Response(file.body, file);
+        response.headers.set("Content-Disposition", "attachment");
+        response.headers.set("Content-Type", "application/octet-stream");
+        response.headers.set("X-Content-Type-Options", "nosniff");
+        return response;
       }
       if ((resource === undefined || resource === "execution") && request.method === "DELETE") {
         await sandbox.destroy();
@@ -308,7 +366,11 @@ function bridge(
   // the client running. Neither listener throws.
   server.addEventListener("message", (event) => {
     if (event.data instanceof ArrayBuffer) {
-      input.write(new Uint8Array(event.data)).catch(stop);
+      input.write(new Uint8Array(event.data)).catch(() => {
+        if (abort.signal.aborted) return;
+        stop();
+        server.close(1011, "Terminal input failed");
+      });
       return;
     }
     const size = parseSize(event.data);
@@ -322,7 +384,8 @@ function bridge(
       // PTY output passes through unchanged. The browser is the terminal emulator.
       for await (const chunk of stdout) server.send(chunk);
       // The tmux client exits when its session ends or it detaches. Either way, do not reconnect.
-      server.close(1000, `Terminal closed with code ${await client.exitCode}`);
+      const code = await client.exitCode;
+      if (!abort.signal.aborted) server.close(1000, `Terminal closed with code ${code}`);
     } catch (cause) {
       if (abort.signal.aborted) return;
       console.error({ event: "terminal.output.failed", error: describeError(cause) });
