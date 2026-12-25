@@ -53,3 +53,7 @@ The `Dockerfile` copies the helper that `Files` uses from `docker.io/cloudflare/
 - [Run a Linux command](https://developers.cloudflare.com/sandbox/get-started/)
 - [Files API](https://developers.cloudflare.com/sandbox/reference/files/)
 - [Save and restore a sandbox with snapshots](https://developers.cloudflare.com/sandbox/files/save-and-restore-a-workspace/)
+
+## Cloudflare branch previews
+
+Wrangler does not support `scheduling_policy: "durable_object"` in `previews.containers`. PR previews serve a status message at `/` and return HTTP 503 for sandbox routes. Use `npm run dev` with Docker to test the terminal and APIs.

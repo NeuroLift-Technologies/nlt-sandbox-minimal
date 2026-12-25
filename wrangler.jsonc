@@ -5,6 +5,8 @@
   "compatibility_date": "2026-09-15",
   // Files resolves native Linux errno names through node:os.
   "compatibility_flags": ["nodejs_compat"],
+  // Wrangler does not support durable_object container scheduling in previews.
+  "previews": { "vars": { "PREVIEW_ONLY": "true" } },
   "durable_objects": {
     "bindings": [
       {

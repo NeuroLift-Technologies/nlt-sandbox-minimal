@@ -18,6 +18,7 @@ const TerminalSize = z.object({
 const ExecRequest = z.object({ argv: z.array(z.string()).min(1) });
 
 interface Env {
+  PREVIEW_ONLY?: string;
   SANDBOX: DurableObjectNamespace<Sandbox>;
 }
 
@@ -167,6 +168,10 @@ export class Sandbox extends DurableObject<Env> {
 
 export default {
   async fetch(request, env): Promise<Response> {
+    if (env.PREVIEW_ONLY === "true") {
+      const message = "Worker preview only. Terminal and sandbox APIs require a Docker-backed environment.";
+      return new Response(message, { status: new URL(request.url).pathname === "/" ? 200 : 503 });
+    }
     const url = new URL(request.url);
     const match = /^\/sandboxes\/([^/]+)(\/exec|\/files(\/.+)|\/|\/terminal|\/execution|\/sessions(?:\/([^/]+))?)?$/.exec(url.pathname);
     if (match === null) return new Response("Not found", { status: 404 });
