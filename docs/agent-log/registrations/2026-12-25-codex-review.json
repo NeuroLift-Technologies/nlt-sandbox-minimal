@@ -1,0 +1,13 @@
+{
+  "agent_registration": {
+    "agent_name": "Codex", "platform": "OpenAI Codex", "version": "GPT-6",
+    "session_id": "codex-pr1-review-4ed62a1", "entry_date": "2026-12-25T16:13:24+00:00",
+    "entry_point": "PR #1 review remediation. Registration recorded during review, after the original implementation.",
+    "acknowledged_otoi": true, "otoi_version": "ORG-DEV-OTOI-1.0.4",
+    "working_repo": "NeuroLift-Technologies/nlt-sandbox-minimal", "working_branch": "feature/browser-terminal",
+    "scope": "Fix review findings and document remaining decisions. No production activation or merge.",
+    "capabilities_self_reported": ["Worker development", "local testing"],
+    "known_limitations": ["No authority to approve production activation"],
+    "preferred_handoff_format": "JSON"
+  }
+}

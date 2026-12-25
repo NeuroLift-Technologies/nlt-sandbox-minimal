@@ -13,7 +13,8 @@ Two small JSON files that make the public governance contract actionable.
 
 If the repository you are working in has no `docs/agent-log/` directory, create it — or put the files wherever that repository's own `AGENTS.md` or `CLAUDE.md` says they belong. When the two disagree, the working repository's conventions win.
 
-```docs/agent-log/handoffs/[YYYY-MM-DD]-[agent]-[topic].json
+```text
+docs/agent-log/handoffs/[YYYY-MM-DD]-[agent]-[topic].json
 ```
 
 ## Keep them honest

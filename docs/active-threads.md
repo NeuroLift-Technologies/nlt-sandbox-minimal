@@ -4,7 +4,7 @@
 **Status:** open
 **Owner:** Codex (OpenAI)
 **Started:** 2026-12-25T14:49:43Z
-**Last updated:** 2026-12-25T14:57:53+00:00
+**Last updated:** 2026-12-25T16:17:16+00:00
 **Summary:** PR #1 adds browser access to named tmux sessions and the public NLT governance files. The terminal shares the file and command APIs’ workspace.
-**Blockers:** Public deployment requires authentication and sandbox ownership checks.
-**Next action:** Verify that a browser can reconnect to a running session and read a file created through the API.
+**Blockers:** Maintainer decisions on identity, dependencies, deployment and PR scope remain open. See [escalation](agent-log/escalation.md).
+**Next action:** Validate the authenticated browser and PTY with Docker. Check the explicit reopen warning and file sharing. Keep production disabled pending approval.
