@@ -208,13 +208,18 @@ function authenticate(request: Request, env: Env, sandbox: string): Response | s
 
 export default {
   async fetch(request, env): Promise<Response> {
-    if (env.PREVIEW_ONLY === "true") {
-      const message = "Worker preview only. Terminal and sandbox APIs require a Docker-backed environment.";
-      return new Response(message, { status: new URL(request.url).pathname === "/" ? 200 : 503 });
-    }
     const url = new URL(request.url);
+    if (url.pathname === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(null, { status: 204, headers: { "Cache-Control": "public, max-age=86400" } });
+    }
+
+    const preview = env.PREVIEW_ONLY === "true";
+    const message = "Worker preview only. Terminal and sandbox APIs require a Docker-backed environment.";
+    if (preview && url.pathname === "/") return new Response(message);
+
     const match = /^\/sandboxes\/([^/]+)(\/exec|\/files(\/.+)|\/|\/terminal|\/execution|\/sessions(?:\/([^/]+))?)?$/.exec(url.pathname);
     if (match === null) return new Response("Not found", { status: 404 });
+    if (preview) return new Response(message, { status: 503 });
 
     const sandboxName = match[1];
     if (!SANDBOX_NAME_PATTERN.test(sandboxName)) {

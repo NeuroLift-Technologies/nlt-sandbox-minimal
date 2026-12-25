@@ -126,3 +126,17 @@ test("reject bad credentials and cross-origin or missing WebSocket origins", asy
     assert.equal(response.status, status);
   }
 });
+
+test("favicon requests bypass sandbox lookup and preview restrictions", async () => {
+  for (const env of [{}, { PREVIEW_ONLY: "true" }]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await worker.fetch(new Request(origin + "/favicon.ico?v=1", { method }), env);
+      assert.equal(response.status, 204);
+      assert.equal(response.body, null);
+    }
+    assert.equal((await worker.fetch(new Request(origin + "/unknown"), env)).status, 404);
+  }
+  const preview = { PREVIEW_ONLY: "true" };
+  assert.equal((await worker.fetch(new Request(origin), preview)).status, 200);
+  assert.equal((await worker.fetch(new Request(origin + "/sandboxes/demo/terminal"), preview)).status, 503);
+});
